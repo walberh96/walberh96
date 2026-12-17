@@ -4,6 +4,7 @@
   <a href="https://portfolio-two-tan-jpo73fzuga.vercel.app"><img src="assets/btn-portfolio.svg" height="44" alt="Open the portfolio"></a>
   <a href="https://portfolio-two-tan-jpo73fzuga.vercel.app/resume"><img src="assets/btn-resume.svg" height="44" alt="Résumé"></a>
   <a href="mailto:williamstama24@gmail.com"><img src="assets/btn-email.svg" height="44" alt="Email me"></a>
+  <a href="https://www.linkedin.com/in/walberh96"><img src="assets/btn-linkedin.svg" height="44" alt="LinkedIn"></a>
 </p>
 
 I am a full-stack engineer in Florida. At Verde Law I am one of the engineers who build Firmfy, a practice-management platform for law firms. I take a module from the database schema to the last screen, and I stay with it once it is in production.
