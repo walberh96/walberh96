@@ -1,0 +1,32 @@
+# Draws the contribution snake of the README once a day and keeps it on the `output` branch,
+# in the launcher's colours. The pictures are not committed to main, so main's history stays his.
+name: Contribution snake
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake.svg?color_snake=#3a3350&color_dots=#ebedf0,#ffd3cb,#ffa797,#ff7a66,#e0452f
+            dist/snake-dark.svg?color_snake=#ede7f5&color_dots=#161b22,#4a2f45,#8c4257,#d45f57,#ff7a66
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Keep the two pictures on the output branch
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "The contribution snake of $(date -u +%F)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
