@@ -13,7 +13,7 @@ I came to web products from game development. I published a small game on Steam 
 
 ### Library
 
-Each one opens in [my portfolio](https://wtamayo-portfolio.vercel.app), with a small game to play, what I built in it and how.
+Each one opens in [my portfolio](https://wtamayo-portfolio.vercel.app), with what I built in it and how.
 
 <p align="center">
   <a href="https://wtamayo-portfolio.vercel.app/firmfy"><img src="assets/title-firmfy.svg" width="32%" alt="Firmfy. Live · firmfy.com. Practice management for law firms, in English and Spanish. I built its documents, its trust accounting and the base of its AI assistant."></a>

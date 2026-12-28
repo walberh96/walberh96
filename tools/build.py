@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """build.py: draws this profile's pictures (assets/*.svg) and writes README.md.
 
-The profile looks like the portfolio, a console's home screen: a hero, a library, a loadout,
-patch notes and trophies. Its text and its art (the covers, the world behind each title) are
+The profile looks like the portfolio, a game launcher: a hero, a library, a loadout, patch
+notes and trophies. Its text and its art (the covers, the world behind each title) are
 read from the portfolio, so the two cannot disagree. Run it after they change there:
 
     python3 tools/build.py [path to the portfolio repo, default ../portfolio]
@@ -143,7 +143,7 @@ def hero(p, titles):
     d = [f'<defs><clipPath id="c"><rect width="1200" height="430" rx="28"/></clipPath><clipPath id="case"><rect width="132" height="198" rx="7"/></clipPath>{shade("left", 0, 0, 0.66, 0, 0.92)}{shade("foot", 0, 1, 0, 0.3, 0.8)}</defs>'
          f'<g clip-path="url(#c)"><rect width="1200" height="430" fill="{INK}"/>'
          # the portfolio's first screen, drifting
-         f'<image href="{art("worlds/home.webp")}" width="1320" height="825" x="-60" y="-262"><animate attributeName="x" values="-60;0;-120;-60" dur="40s" repeatCount="indefinite"/></image>'
+         f'<image href="{art("worlds/home.webp")}" width="1320" height="430" x="-60" preserveAspectRatio="xMidYMid slice"><animate attributeName="x" values="-60;0;-120;-60" dur="40s" repeatCount="indefinite"/></image>'
          '<rect width="1200" height="430" fill="url(#left)"/><rect width="1200" height="430" fill="url(#foot)"/>']
     # the featured titles, held like a hand of game cases that opens
     mid = (len(featured) - 1) / 2
@@ -199,7 +199,7 @@ def card(t, n):
     small = 18 if width(label, 18, "mono", 600, 0.08) <= 396 else 15       # a long status line is set smaller, never cut
     d = [f'<defs><clipPath id="c"><rect width="480" height="270" rx="22"/></clipPath>{shade("foot", 0, 1, 0.25, 0.2, 0.92)}{shade("top", 0, 0, 0, 0.42, 0.72)}'
          '<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>',
-         f'<g clip-path="url(#c)"><rect width="480" height="270" fill="{c[1]}"/><image href="{art("worlds/" + t["slug"] + ".webp")}" width="480" height="300" y="-15"/>'
+         f'<g clip-path="url(#c)"><rect width="480" height="270" fill="{c[1]}"/><image href="{art("worlds/" + t["slug"] + ".webp")}" width="480" height="270" preserveAspectRatio="xMaxYMid slice"/>'
          '<rect width="480" height="270" fill="url(#foot)"/><rect width="480" height="270" fill="url(#top)"/>',
          f'<circle cx="38" cy="43" r="6" fill="{TONE.get(t["tone"], FAINT)}"/>', text(54, 49.5, label, small, "mono", 600, "#ffffff", track=0.08, extra=' fill-opacity=".86"'),
          text(32, 222, t["name"], size, "display", 800), f'<rect x="32" y="238" width="46" height="4" rx="2" fill="{c[2]}"/>',
@@ -272,7 +272,7 @@ def readme(p, titles):
 
 ### Library
 
-Each one opens in [my portfolio]({site}), with a small game to play, what I built in it and how.
+Each one opens in [my portfolio]({site}), with what I built in it and how.
 
 <p align="center">
 {cards}
