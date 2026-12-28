@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """build.py: draws this profile's pictures (assets/*.svg) and writes README.md.
 
-The profile is a game launcher, like the portfolio: a hero, a library of covers, a loadout,
-patch notes and trophies. Everything is read from the portfolio's content, so the two cannot
-disagree. Run it after the portfolio's content changes:
+The profile looks like the portfolio, a console's home screen: a hero, a library, a loadout,
+patch notes and trophies. Its text and its art (the covers, the world behind each title) are
+read from the portfolio, so the two cannot disagree. Run it after they change there:
 
     python3 tools/build.py [path to the portfolio repo, default ../portfolio]
 
 It needs Google Chrome (to measure text) and the network (to fetch the display font, which is
-embedded in each picture, because a picture on GitHub cannot load a font from elsewhere)."""
+embedded in each picture, as the art is: a picture on GitHub cannot load another file)."""
 import base64, html, json, pathlib, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -16,8 +16,8 @@ PORTFOLIO = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "p
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
-# The launcher's own colours (the portfolio's app/globals.css).
-INK, RAIL, PANEL, TEXT, DIM, FAINT, ACCENT = "#15111c", "#1d1826", "#272033", "#ede7f5", "#b9b0cb", "#9a90b0", "#ff7a66"
+# The portfolio's own colours (its app/globals.css).
+INK, RAIL, PANEL, TEXT, SOFT, DIM, FAINT, ACCENT, CORAL = "#0f0c14", "#1a1621", "#231e2c", "#f3eef8", "#d8d0e2", "#aea5bb", "#8f869d", "#ff7a66", "#ff5d47"
 TONE = {"live": "#57d39b", "dev": "#ffb224", "shipped": "#6ca8ff", "idle": "#9a90b0"}
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace"
@@ -45,7 +45,7 @@ def unquote(s):
 
 def read_profile():
     s = (PORTFOLIO / "content/profile.ts").read_text()
-    p = {k: unquote(one(rf'\b{k}:\s*"((?:[^"\\]|\\.)*)"', s)) for k in ["name", "initials", "role", "location", "email", "github", "linkedin", "site", "now", "headline", "sub"]}
+    p = {k: unquote(one(rf'\b{k}:\s*"((?:[^"\\]|\\.)*)"', s)) for k in ["name", "role", "location", "email", "github", "linkedin", "site", "now", "headline", "sub"]}
     p["about"] = [unquote(x) for x in re.findall(r'"((?:[^"\\]|\\.)*)"', one(r"about:\s*\[(.*?)\],\s*howIWork", s))]
     skills = s[s.index("skills: ["):s.index("experience: [")]
     cuts = [m.start() for m in re.finditer(r'group:\s*"', skills)] + [len(skills)]
@@ -62,7 +62,7 @@ def read_titles():
             "slug": one(r'slug:\s*"([^"]+)"', s), "name": one(r'name:\s*"([^"]+)"', s), "shelf": one(r'shelf:\s*"([^"]+)"', s),
             "short": one(r'short:\s*"([^"]+)"', s), "tone": one(r'status:\s*\{\s*tone:\s*"(\w+)"', s),
             "tagline": unquote(one(r'tagline:\s*"((?:[^"\\]|\\.)*)"', s)),
-            "colors": re.findall(r"#[0-9A-Fa-f]{6}", one(r"colors:\s*\[(.*?)\]", s)), "glyph": one(r'glyph:\s*"([^"]+)"', s),
+            "colors": re.findall(r"#[0-9A-Fa-f]{6}", one(r"colors:\s*\[(.*?)\]", s)),
             "notes": [(d, unquote(t)) for d, t in re.findall(r'date:\s*"(\d{4}-\d{2}-\d{2})",\s*text:\s*"((?:[^"\\]|\\.)*)"', s)],
         })
     return out
@@ -128,29 +128,34 @@ def svg(w, h, body, label, font=True):
     style = f"<style>{FONT}</style>" if font else ""
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{esc(label)}">{style}{body}</svg>\n'
 
-def cover(c, ident, x=0.85, y=0.10):
-    return f'<radialGradient id="{ident}" cx="{x}" cy="{y}" r="1.25"><stop offset="0" stop-color="{c[0]}"/><stop offset=".62" stop-color="{c[1]}"/></radialGradient>'
+def art(path):
+    """One of the portfolio's pictures, embedded."""
+    return "data:image/webp;base64," + base64.b64encode((PORTFOLIO / "public" / path).read_bytes()).decode()
+
+def shade(ident, x1, y1, x2, y2, dark):
+    """The dark that keeps words readable over a picture: from the first point to nothing at the second."""
+    return (f'<linearGradient id="{ident}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"><stop offset="0" stop-color="{INK}" stop-opacity="{dark}"/>'
+            f'<stop offset="1" stop-color="{INK}" stop-opacity="0"/></linearGradient>')
 
 
 def hero(p, titles):
     featured = [t for t in titles if t["shelf"] == "featured"]
-    d = ['<defs><clipPath id="c"><rect width="1200" height="430" rx="28"/></clipPath>', cover(["#3A3350", "#1A1524"], "bg"),
-         '<pattern id="rays" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-62)"><rect width="2" height="56" fill="#fff" opacity=".05"/>'
-         '<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="56 0" dur="7s" repeatCount="indefinite" additive="sum"/></pattern>']
-    for t in featured:
-        d.append(f'<linearGradient id="g-{t["slug"]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{t["colors"][0]}"/><stop offset="1" stop-color="{t["colors"][1]}"/></linearGradient>')
-    d.append('</defs><g clip-path="url(#c)"><rect width="1200" height="430" fill="url(#bg)"/><rect width="1200" height="430" fill="url(#rays)"/>')
-    # the initials, floating behind
-    d.append(f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="9s" repeatCount="indefinite"/>'
-             f'<text x="1168" y="226" text-anchor="end" font-family="U" font-size="215" font-weight="800" fill="none" stroke="{ACCENT}" stroke-width="2.5" opacity=".24">{esc(p["initials"])}</text></g>')
-    # the featured titles, held like a hand of game cases
+    d = [f'<defs><clipPath id="c"><rect width="1200" height="430" rx="28"/></clipPath><clipPath id="case"><rect width="132" height="198" rx="7"/></clipPath>{shade("left", 0, 0, 0.66, 0, 0.92)}{shade("foot", 0, 1, 0, 0.3, 0.8)}</defs>'
+         f'<g clip-path="url(#c)"><rect width="1200" height="430" fill="{INK}"/>'
+         # the portfolio's first screen, drifting
+         f'<image href="{art("worlds/home.webp")}" width="1320" height="825" x="-60" y="-262"><animate attributeName="x" values="-60;0;-120;-60" dur="40s" repeatCount="indefinite"/></image>'
+         '<rect width="1200" height="430" fill="url(#left)"/><rect width="1200" height="430" fill="url(#foot)"/>']
+    # the featured titles, held like a hand of game cases that opens
     mid = (len(featured) - 1) / 2
+    at = lambda angle: f"{angle:.1f} 955 920"
     for n, t in enumerate(featured):
-        d.append(f'<g transform="rotate({(n - mid) * 13:.1f} 930 606)"><rect x="852" y="252" width="156" height="208" rx="16" fill="url(#g-{t["slug"]})" stroke="#fff" stroke-opacity=".16"/>'
-                 + glyph(t["glyph"], 891, 317, 3.25, t["colors"][2]) + "</g>")
+        angle = (n - mid) * 5.8
+        d.append(f'<g transform="rotate({at(angle)})"><animateTransform attributeName="transform" type="rotate" values="{at(0)};{at(0)};{at(angle * 1.12)};{at(angle)}" keyTimes="0;.2;.75;1" calcMode="spline" keySplines="0 0 1 1;.2 .7 .2 1;.4 0 .4 1" dur="1.5s" fill="freeze"/>'
+                 f'<g transform="translate(889 216)"><g clip-path="url(#case)"><image href="{art("covers/" + t["slug"] + ".webp")}" width="132" height="198"/><rect width="132" height="9" fill="{CORAL}"/></g>'
+                 '<rect x=".5" y=".5" width="131" height="197" rx="6.5" fill="none" stroke="#fff" stroke-opacity=".2"/></g></g>')
     # who, and what he is doing now
     d.append(f'<circle cx="72" cy="97" r="6" fill="{TONE["live"]}"/><circle cx="72" cy="97" r="6" fill="none" stroke="{TONE["live"]}" stroke-width="2"><animate attributeName="r" values="6;16" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle>')
-    d.append(text(92, 102.5, p["now"].upper(), 15, "mono", 500, DIM, track=0.14))
+    d.append(text(92, 102.5, p["now"].upper(), 15, "mono", 500, SOFT, track=0.14))
     size = fit(p["name"], 66, 610)
     d.append(text(62, 182, p["name"], size, "display", 800))
     # the headline types itself, one phrase after another; the first is what a still picture shows
@@ -166,8 +171,8 @@ def hero(p, titles):
         d.append(f'<rect y="213" width="3" height="30" fill="{ACCENT}" x="{62 + first + 5:.1f}" opacity="{1 if i == 0 else 0}"><animate attributeName="x" values="67;{67 + w:.1f};{67 + w:.1f};67;67" keyTimes="{times}" dur="{n * 4}s" begin="{begin}" repeatCount="indefinite"/>'
                  f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;{c:.3f};{c + 0.001:.3f};1" dur="{n * 4}s" begin="{begin}" repeatCount="indefinite"/></rect>')
     sentences = re.split(r"(?<=\.)\s+", p["sub"])        # a full stop inside a word (Next.js) ends nothing
-    d.append(text(62, 290, " ".join(sentences[:2]), 18, "sans", 400, DIM))
-    d.append(text(62, 316, " ".join(sentences[2:]), 18, "sans", 400, DIM))
+    d.append(text(62, 290, " ".join(sentences[:2]), 18, "sans", 400, SOFT))
+    d.append(text(62, 316, " ".join(sentences[2:]), 18, "sans", 400, SOFT))
     for x, (k, v) in zip([62, 300, 500], [("Role", "Full-stack engineer"), ("Based in", p["location"]), ("Speaks", "English · Spanish")]):
         d.append(text(x, 366, k.upper(), 12, "mono", 500, FAINT, track=0.14) + text(x, 391, v, 17))
     d.append("</g>")
@@ -192,13 +197,13 @@ def card(t, n):
     label = t["short"].upper()
     width(label, 15, "mono", 600, 0.08)                                    # asked in the first pass too, in case it is needed
     small = 18 if width(label, 18, "mono", 600, 0.08) <= 396 else 15       # a long status line is set smaller, never cut
-    d = [f'<defs><clipPath id="c"><rect width="480" height="270" rx="22"/></clipPath>{cover(c, "bg")}'
+    d = [f'<defs><clipPath id="c"><rect width="480" height="270" rx="22"/></clipPath>{shade("foot", 0, 1, 0.25, 0.2, 0.92)}{shade("top", 0, 0, 0, 0.42, 0.72)}'
          '<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>',
-         '<g clip-path="url(#c)"><rect width="480" height="270" fill="url(#bg)"/>',
-         glyph(t["glyph"], 296, 44, 6.4, c[2], 1.5, 0.95),
+         f'<g clip-path="url(#c)"><rect width="480" height="270" fill="{c[1]}"/><image href="{art("worlds/" + t["slug"] + ".webp")}" width="480" height="300" y="-15"/>'
+         '<rect width="480" height="270" fill="url(#foot)"/><rect width="480" height="270" fill="url(#top)"/>',
          f'<circle cx="38" cy="43" r="6" fill="{TONE.get(t["tone"], FAINT)}"/>', text(54, 49.5, label, small, "mono", 600, "#ffffff", track=0.08, extra=' fill-opacity=".86"'),
          text(32, 222, t["name"], size, "display", 800), f'<rect x="32" y="238" width="46" height="4" rx="2" fill="{c[2]}"/>',
-         # a shine passes over the cover now and then
+         # a shine passes over it now and then
          f'<rect x="-200" y="-40" width="150" height="360" fill="url(#s)" transform="skewX(-20)"><animate attributeName="x" values="-200;-200;760;760" keyTimes="0;0.78;0.93;1" dur="8s" begin="{n * 0.7:.1f}s" repeatCount="indefinite"/></rect>',
          '<rect x=".75" y=".75" width="478.5" height="268.5" rx="21.5" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/></g>']
     return svg(480, 270, "".join(d), f'{t["name"]}. {t["short"]}.')
@@ -267,7 +272,7 @@ def readme(p, titles):
 
 ### Library
 
-Every cover opens that title in [my portfolio]({site}), with what I built in it and how.
+Each one opens in [my portfolio]({site}), with a small game to play, what I built in it and how.
 
 <p align="center">
 {cards}
@@ -302,8 +307,8 @@ def build(p, titles):
 
 if __name__ == "__main__":
     profile, titles = read_profile(), read_titles()
-    assert profile["site"] and len(titles) >= 5 and all(len(t["colors"]) == 3 and t["glyph"] for t in titles), "could not read the portfolio's content"
-    display = profile["name"] + profile["initials"] + "".join(t["name"] for t in titles) + "OPEN THE PORTFOLIO RÉSUMÉ EMAIL ME LINKEDIN"
+    assert profile["site"] and len(titles) >= 5 and all(len(t["colors"]) == 3 for t in titles), "could not read the portfolio's content"
+    display = profile["name"] + "".join(t["name"] for t in titles) + "OPEN THE PORTFOLIO RÉSUMÉ EMAIL ME LINKEDIN"
     FONT = fetch_font(display)
     build(profile, titles)          # first pass: only asks for the widths it needs
     W.measure(FONT)
